@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Notas y Pendientes</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mut:#6b7385;--line:#e3e6ec;--ac:#3b6cf6;--acx:#fff;--ok:#1f9d63;--warn:#d98a00;--bad:#d4363f;
+--q1:#d4363f;--q2:#3b6cf6;--q3:#d98a00;--q4:#8a93a6;--sh:0 1px 3px rgba(20,30,50,.08)}
+[data-theme=dark]{--bg:#12151c;--card:#1b202b;--tx:#e8ebf2;--mut:#98a1b5;--line:#2b3140;--ac:#6f93ff;--acx:#0d1117;--ok:#43c88a;--warn:#f0b13a;--bad:#ff6a72;
+--q1:#ff6a72;--q2:#6f93ff;--q3:#f0b13a;--q4:#98a1b5;--sh:none}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;font-size:16px;line-height:1.45}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;font-weight:650}
+.tools{display:flex;gap:6px}
+main{flex:1;overflow-y:auto;padding:16px;max-width:980px;width:100%;margin:0 auto}
+footer.sig{text-align:center;color:var(--mut);font-size:12px;padding:8px 0 10px}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:14px 8px;font-size:15px;font-weight:600;cursor:pointer;min-height:52px;border-top:3px solid transparent}
+nav button[aria-selected=true]{color:var(--ac);border-top-color:var(--ac)}
+button,input,textarea,select{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.btn.ico{min-width:44px;padding:8px}
+.btn.danger{color:var(--bad)}
+input[type=text],input[type=search],input[type=datetime-local],textarea,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;min-height:90px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--sh);margin-bottom:14px}
+.stack{display:grid;gap:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.meta{color:var(--mut);font-size:12px}
+.note{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;margin-bottom:10px}
+.note h3{margin:0 0 4px;font-size:16px}
+.note p{margin:0 0 8px;white-space:pre-wrap;word-break:break-word}
+.empty{text-align:center;color:var(--mut);padding:18px 8px;font-size:14px}
+.quads{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:760px){.quads{grid-template-columns:1fr 1fr}}
+.quad{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:12px;box-shadow:var(--sh);min-height:140px}
+.quad h2{margin:0;font-size:15px;color:var(--c)}
+.quad .sub{color:var(--mut);font-size:12px;margin-bottom:8px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.chk{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid var(--c,var(--mut));background:none;cursor:pointer;color:var(--ok);font-size:18px;line-height:1;padding:0}
+.task.done .tt{text-decoration:line-through;color:var(--mut)}
+.tt{word-break:break-word}
+.badge{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--mut)}
+.badge.soon{color:var(--warn);border-color:var(--warn)}
+.badge.late{color:var(--bad);border-color:var(--bad)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.acts select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--tx);width:min(94vw,440px);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center;z-index:50}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">Notas breves</h1>
+  <div class="tools">
+    <button class="btn ico" id="bBackup" title="Respaldo" aria-label="Respaldo y restauración">⇅</button>
+    <button class="btn ico" id="bTheme" title="Modo claro/oscuro" aria-label="Cambiar tema">◐</button>
+  </div>
+</header>
+<main>
+  <section id="vNotes" aria-labelledby="ttl">
+    <div class="panel stack">
+      <input type="text" id="nTitle" maxlength="80" placeholder="Título (opcional)" aria-label="Título de la nota">
+      <textarea id="nBody" placeholder="Escribe una idea, un apunte…" aria-label="Cuerpo de la nota"></textarea>
+      <div class="row">
+        <button class="btn pri grow" id="nSave">Guardar nota</button>
+        <button class="btn hidden" id="nCancel">Cancelar</button>
+      </div>
+    </div>
+    <input type="search" id="nSearch" placeholder="Buscar en notas…" aria-label="Buscar notas" style="margin-bottom:12px">
+    <div id="nList"></div>
+  </section>
+  <section id="vTasks" class="hidden">
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn pri grow" id="tNew">+ Nueva tarea</button>
+      <button class="btn" id="tDone"></button>
+    </div>
+    <div class="quads" id="quads"></div>
+    <div id="doneBox" class="panel hidden" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between"><strong>Completadas</strong><button class="btn sm danger" id="tClear">Limpiar completadas</button></div>
+      <div id="doneList"></div>
+    </div>
+  </section>
+</main>
+<footer class="sig">Creado por Anthony Ruiz</footer>
+<nav role="tablist" aria-label="Secciones">
+  <button role="tab" id="tabNotes" aria-selected="true">Notas</button>
+  <button role="tab" id="tabTasks" aria-selected="false">Pendientes</button>
+</nav>
+
+<dialog id="dTask">
+  <form id="fTask" class="stack">
+    <strong id="dTitle">Nueva tarea</strong>
+    <div><label for="tTitle">Título / descripción</label><input type="text" id="tTitle" maxlength="160" required></div>
+    <div><label for="tQuad">Cuadrante</label><select id="tQuad"></select></div>
+    <div><label for="tDue">Fecha y hora límite (opcional)</label><input type="datetime-local" id="tDue"></div>
+    <div class="row"><button class="btn pri grow" type="submit">Guardar</button><button class="btn" type="button" id="tCancel">Cancelar</button></div>
+  </form>
+</dialog>
+<dialog id="dBackup">
+  <div class="stack">
+    <strong>Respaldo de datos</strong>
+    <div class="meta">Exporta tus notas y tareas a un archivo JSON, o restáuralas desde uno (reemplaza los datos actuales).</div>
+    <button class="btn pri" id="bExport">Exportar respaldo JSON</button>
+    <button class="btn" id="bImport">Restaurar desde JSON</button>
+    <input type="file" id="fImport" accept="application/json,.json" class="hidden">
+    <button class="btn" id="bClose">Cerrar</button>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const K={notes:'notasPend.v1.notes',tasks:'notasPend.v1.tasks',prefs:'notasPend.v1.prefs'};
+const QUADS=[
+ {id:'q1',name:'Hacer ahora',sub:'Urgente e importante · Prioridad máxima',c:'var(--q1)'},
+ {id:'q2',name:'Programar',sub:'Importante, no urgente · Alto impacto',c:'var(--q2)'},
+ {id:'q3',name:'Delegar / resolver rápido',sub:'Urgente, no importante · Sin robar foco',c:'var(--q3)'},
+ {id:'q4',name:'Eliminar o posponer',sub:'Ni urgente ni importante · Bajo valor',c:'var(--q4)'}];
+const MSGS=['Pequeñas victorias, grandes resultados','Un paso menos, más claridad','El progreso supera a la perfección','Foco cumplido, mente más libre','Hecho es mejor que perfecto','Una cosa a la vez, y ya está','Tu yo de mañana te lo agradece','Constancia pequeña, avance enorme','Lo importante, primero. ¡Bien hecho!','Menos pendientes, más espacio mental','Cada tarea cerrada suma impulso','Avanzar un poco es avanzar','Bien priorizado, bien resuelto','Tiempo bien invertido','Ya está hecho, respira y sigue','La acción vence a la duda','Un pendiente menos en tu cabeza','Buen ritmo, sigue así','Lo simple, bien hecho, funciona','Cerrar ciclos da energía','Hoy cuenta: ¡gran paso!','Enfoque, acción, resultado','Orden en la lista, calma en la mente','Constancia: así se construyen los logros'];
+const mem={};
+function load(k,def){try{const v=localStorage.getItem(k);if(v!==null)return JSON.parse(v);}catch(e){}return mem[k]!==undefined?mem[k]:def;}
+function save(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+const dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+const S={notes:load(K.notes,[]),tasks:load(K.tasks,[]),prefs:Object.assign({theme:dark?'dark':'light',tab:'notes',showDone:false},load(K.prefs,{}))};
+if(!Array.isArray(S.notes))S.notes=[];if(!Array.isArray(S.tasks))S.tasks=[];
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmt=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('es',{dateStyle:'medium',timeStyle:'short'});};
+function h(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){const v=props[k];
+ if(k==='class')e.className=v;else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);}
+ kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));});return e;}
+
+/* Toast */
+let toastT=0,lastMsg=-1;
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600);}
+function praise(){let i;do{i=Math.floor(Math.random()*MSGS.length);}while(i===lastMsg&&MSGS.length>1);lastMsg=i;toast(MSGS[i]);}
+
+/* Tema y pestañas */
+function applyTheme(){document.documentElement.setAttribute('data-theme',S.prefs.theme);}
+$('bTheme').onclick=()=>{S.prefs.theme=S.prefs.theme==='dark'?'light':'dark';save(K.prefs,S.prefs);applyTheme();};
+function showTab(t){S.prefs.tab=t;save(K.prefs,S.prefs);
+ $('vNotes').classList.toggle('hidden',t!=='notes');$('vTasks').classList.toggle('hidden',t!=='tasks');
+ $('tabNotes').setAttribute('aria-selected',t==='notes');$('tabTasks').setAttribute('aria-selected',t==='tasks');
+ $('ttl').textContent=t==='notes'?'Notas breves':'Pendientes · Matriz de Eisenhower';}
+$('tabNotes').onclick=()=>showTab('notes');$('tabTasks').onclick=()=>showTab('tasks');
+
+/* Notas */
+let editNote=null;
+function autoTitle(b){const p=b.trim().split(/\s+/);return p.slice(0,5).join(' ')+(p.length>5?'…':'');}
+$('nSave').onclick=()=>{
+ const body=$('nBody').value.trim(),title=$('nTitle').value.trim();
+ if(!body&&!title){toast('Escribe algo primero');return;}
+ const now=new Date().toISOString();
+ if(editNote){const n=S.notes.find(x=>x.id===editNote);if(n){n.title=title;n.body=body;n.updated=now;}}
+ else S.notes.unshift({id:uid(),title,body,created:now,updated:now});
+ save(K.notes,S.notes);resetNoteForm();renderNotes();toast('Nota guardada');};
+function resetNoteForm(){editNote=null;$('nTitle').value='';$('nBody').value='';$('nSave').textContent='Guardar nota';$('nCancel').classList.add('hidden');}
+$('nCancel').onclick=resetNoteForm;
+$('nSearch').oninput=renderNotes;
+function renderNotes(){
+ const q=$('nSearch').value.trim().toLowerCase(),box=$('nList');box.textContent='';
+ const list=S.notes.filter(n=>!q||(n.title+' '+n.body).toLowerCase().includes(q)).sort((a,b)=>b.updated.localeCompare(a.updated));
+ if(!list.length){box.append(h('div',{class:'empty'},q?'Sin resultados.':'Aún no hay notas. Captura tu primera idea.'));return;}
+ list.forEach(n=>box.append(h('article',{class:'note'},
+  h('h3',null,n.title||autoTitle(n.body)||'Sin título'),
+  n.body?h('p',null,n.body):null,
+  h('div',{class:'meta'},(n.updated!==n.created?'Actualizada ':'Creada ')+fmt(n.updated)),
+  h('div',{class:'acts'},
+   h('button',{class:'btn sm',onclick:()=>{editNote=n.id;$('nTitle').value=n.title;$('nBody').value=n.body;$('nSave').textContent='Guardar cambios';$('nCancel').classList.remove('hidden');$('nBody').focus();$('vNotes').scrollIntoView();$('nTitle').scrollIntoView({block:'center'});}},'Editar'),
+   h('button',{class:'btn sm danger',onclick:()=>{if(confirm('¿Eliminar esta nota?')){S.notes=S.notes.filter(x=>x.id!==n.id);save(K.notes,S.notes);renderNotes();}}},'Eliminar')))));
+}
+
+/* Pendientes */
+let editTask=null;
+QUADS.forEach(q=>$('tQuad').append(h('option',{value:q.id},q.name+' — '+q.sub.split(' · ')[0])));
+function openTask(t,quad){editTask=t?t.id:null;$('dTitle').textContent=t?'Editar tarea':'Nueva tarea';
+ $('tTitle').value=t?t.title:'';$('tQuad').value=t?t.quad:(quad||'q1');$('tDue').value=t&&t.due?t.due:'';
+ $('dTask').showModal();$('tTitle').focus();}
+$('tNew').onclick=()=>openTask(null);
+$('tCancel').onclick=()=>$('dTask').close();
+$('fTask').onsubmit=e=>{e.preventDefault();
+ const title=$('tTitle').value.trim();if(!title)return;
+ const quad=$('tQuad').value,due=$('tDue').value||'';
+ if(editTask){const t=S.tasks.find(x=>x.id===editTask);if(t){t.title=title;t.quad=quad;t.due=due;}}
+ else S.tasks.push({id:uid(),title,quad,due,done:false,created:new Date().toISOString(),doneAt:''});
+ save(K.tasks,S.tasks);$('dTask').close();renderTasks();};
+$('tDone').onclick=()=>{S.prefs.showDone=!S.prefs.showDone;save(K.prefs,S.prefs);renderTasks();};
+$('tClear').onclick=()=>{if(confirm('¿Eliminar todas las tareas completadas?')){S.tasks=S.tasks.filter(t=>!t.done);save(K.tasks,S.tasks);renderTasks();}};
+function dueBadge(t){
+ if(!t.due)return null;const d=new Date(t.due);if(isNaN(d))return null;const diff=d-Date.now();
+ let cls='badge',txt='⏱ '+fmt(t.due);
+ if(!t.done){if(diff<0){cls+=' late';txt='Vencida · '+fmt(t.due);}else if(diff<86400000){cls+=' soon';txt='Pronto · '+fmt(t.due);}}
+ return h('span',{class:cls},txt);}
+function taskRow(t,q){
+ const move=h('select',{'aria-label':'Mover a otro cuadrante',onchange:e=>{t.quad=e.target.value;save(K.tasks,S.tasks);renderTasks();}},
+  QUADS.map(x=>h('option',{value:x.id,selected:x.id===t.quad},x.name)));
+ return h('div',{class:'task'+(t.done?' done':''),style:'--c:'+q.c},
+  h('button',{class:'chk',title:t.done?'Desmarcar':'Marcar completada','aria-label':t.done?'Desmarcar tarea':'Marcar tarea como completada',onclick:()=>toggle(t)},t.done?'✓':''),
+  h('div',{class:'grow'},h('div',{class:'tt'},t.title),dueBadge(t),
+   h('div',{class:'acts'},t.done?null:move,
+    t.done?null:h('button',{class:'btn sm',onclick:()=>openTask(t)},'Editar'),
+    h('button',{class:'btn sm danger',onclick:()=>{if(confirm('¿Eliminar esta tarea?')){S.tasks=S.tasks.filter(x=>x.id!==t.id);save(K.tasks,S.tasks);renderTasks();}}},'Eliminar'))));}
+function toggle(t){t.done=!t.done;t.doneAt=t.done?new Date().toISOString():'';save(K.tasks,S.tasks);if(t.done)praise();renderTasks();}
+function renderTasks(){
+ const box=$('quads');box.textContent='';
+ const open=S.tasks.filter(t=>!t.done),done=S.tasks.filter(t=>t.done);
+ QUADS.forEach(q=>{
+  const items=open.filter(t=>t.quad===q.id).sort((a,b)=>{const x=a.due||'9',y=b.due||'9';return x<y?-1:x>y?1:a.created.localeCompare(b.created);});
+  box.append(h('section',{class:'quad',style:'--c:'+q.c},
+   h('div',{class:'row',style:'justify-content:space-between'},h('h2',null,q.name+' ('+items.length+')'),
+    h('button',{class:'btn sm','aria-label':'Añadir tarea en '+q.name,onclick:()=>openTask(null,q.id)},'+')),
+   h('div',{class:'sub'},q.sub),
+   items.length?items.map(t=>taskRow(t,q)):h('div',{class:'empty'},'Sin tareas')));
+ });
+ $('tDone').textContent=(S.prefs.showDone?'Ocultar':'Ver')+' completadas ('+done.length+')';
+ $('doneBox').classList.toggle('hidden',!S.prefs.showDone);
+ const dl=$('doneList');dl.textContent='';
+ if(!done.length)dl.append(h('div',{class:'empty'},'No hay tareas completadas.'));
+ done.sort((a,b)=>b.doneAt.localeCompare(a.doneAt)).forEach(t=>dl.append(taskRow(t,QUADS.find(x=>x.id===t.quad)||QUADS[0])));
+}
+setInterval(()=>{if(S.prefs.tab==='tasks'&&!$('dTask').open)renderTasks();},60000);
+
+/* Respaldo */
+$('bBackup').onclick=()=>$('dBackup').showModal();
+$('bClose').onclick=()=>$('dBackup').close();
+$('bExport').onclick=()=>{
+ const data={app:'notas-pendientes',version:1,exportedAt:new Date().toISOString(),notes:S.notes,tasks:S.tasks,prefs:S.prefs};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ const a=h('a',{href:url,download:'respaldo-notas-pendientes-'+new Date().toISOString().slice(0,10)+'.json'});
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Respaldo exportado');};
+$('bImport').onclick=()=>$('fImport').click();
+const str=(v,m)=>typeof v==='string'?v.slice(0,m):'';
+$('fImport').onchange=e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{try{
+  const d=JSON.parse(r.result);
+  if(!d||!Array.isArray(d.notes)||!Array.isArray(d.tasks))throw new Error('formato');
+  if(!confirm('Esto reemplazará tus datos actuales. ¿Continuar?'))return;
+  const iso=v=>(typeof v==='string'&&!isNaN(new Date(v)))?v:new Date().toISOString();
+  S.notes=d.notes.filter(n=>n&&typeof n==='object').map(n=>({id:str(n.id,40)||uid(),title:str(n.title,80),body:str(n.body,20000),created:iso(n.created),updated:iso(n.updated||n.created)}));
+  S.tasks=d.tasks.filter(t=>t&&typeof t==='object'&&str(t.title,160)).map(t=>({id:str(t.id,40)||uid(),title:str(t.title,160),quad:QUADS.some(q=>q.id===t.quad)?t.quad:'q1',due:str(t.due,32),done:!!t.done,created:iso(t.created),doneAt:t.done?iso(t.doneAt):''}));
+  save(K.notes,S.notes);save(K.tasks,S.tasks);renderNotes();renderTasks();$('dBackup').close();toast('Datos restaurados');
+ }catch(err){toast('Archivo de respaldo no válido');}};
+ r.onerror=()=>toast('No se pudo leer el archivo');
+ r.readAsText(f);};
+
+/* Inicio */
+applyTheme();renderNotes();renderTasks();showTab(S.prefs.tab==='tasks'?'tasks':'notes');
+</script>
+</body>
+</html>
